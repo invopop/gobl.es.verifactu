@@ -21,10 +21,14 @@ const (
 	EnvironmentProduction Environment = "production"
 	EnvironmentSandbox    Environment = "sandbox"
 
-	BaseURLProduction         = "https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP"
-	BaseURLProductionWithSeal = "https://www10.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP"
-	BaseURLTesting            = "https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP"
-	BaseURLTestingWithSeal    = "https://prewww10.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP"
+	BaseURLProduction         = "https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion"
+	BaseURLProductionWithSeal = "https://www10.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion"
+	BaseURLTesting            = "https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion"
+	BaseURLTestingWithSeal    = "https://prewww10.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion"
+
+	// Paths for voluntary submissions and for answering a requirement ("requerimiento") from the agency.
+	pathVerifactu   = "/VerifactuSOAP"
+	pathRequirement = "/RequerimientoSOAP"
 )
 
 // connection defines what is expected from a connection to a gateway.
@@ -69,7 +73,7 @@ func newConnection(env Environment, cert *xmldsig.Certificate, withSeal bool) (*
 	return c, nil
 }
 
-func (c *connection) post(ctx context.Context, payload []byte) (*EnvelopeResponse, error) {
+func (c *connection) post(ctx context.Context, path string, payload []byte) (*EnvelopeResponse, error) {
 	out := new(EnvelopeResponse)
 	req := c.client.R().
 		SetContext(ctx).
@@ -81,7 +85,7 @@ func (c *connection) post(ctx context.Context, payload []byte) (*EnvelopeRespons
 		// will only be parsed if we define them as the error result.
 		SetError(out)
 
-	res, err := req.Post("")
+	res, err := req.Post(path)
 	if err != nil {
 		return nil, err
 	}

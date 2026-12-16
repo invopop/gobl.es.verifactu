@@ -290,6 +290,24 @@ func (c *Client) NewInvoiceRequest(supplier *org.Party) (*InvoiceRequest, error)
 	return ir, nil
 }
 
+// NewRequirementInvoiceRequest prepares a request to answer the agency's requirement, final being the last one sent for it.
+func (c *Client) NewRequirementInvoiceRequest(supplier *org.Party, reference string, final bool) (*InvoiceRequest, error) {
+	if reference == "" {
+		return nil, ErrValidation.WithMessage("missing requirement reference")
+	}
+	ir, err := c.NewInvoiceRequest(supplier)
+	if err != nil {
+		return nil, err
+	}
+	ir.Header.RemisionRequerimiento = &RemisionRequerimiento{
+		RefRequerimiento: reference,
+	}
+	if final {
+		ir.Header.RemisionRequerimiento.FinRequerimiento = "S"
+	}
+	return ir, nil
+}
+
 // NewEnvelopeInvoiceRequest is a convenience method that prepares a new InvoiceRequest
 // from the GOBL envelope in a single method call.
 func (c *Client) NewEnvelopeInvoiceRequest(env *gobl.Envelope, prev *ChainData, opts ...GenerateOption) (*InvoiceRequest, error) {
@@ -308,7 +326,7 @@ func (c *Client) NewEnvelopeInvoiceRequest(env *gobl.Envelope, prev *ChainData, 
 }
 
 // SendInvoiceRequest will prepare the final SOAP envelope with the invoice request
-// data and send it the agency API.
+// data and send it the agency API, to its own endpoint when answering a requirement.
 func (c *Client) SendInvoiceRequest(ctx context.Context, ir *InvoiceRequest) (*InvoiceResponse, error) {
 	if len(ir.Lines) == 0 {
 		return nil, ErrValidation.WithMessage("no invoice request lines")
@@ -319,7 +337,11 @@ func (c *Client) SendInvoiceRequest(ctx context.Context, ir *InvoiceRequest) (*I
 		return nil, err
 	}
 
-	out, err := c.conn.post(ctx, data)
+	path := pathVerifactu
+	if ir.Header.RemisionRequerimiento != nil {
+		path = pathRequirement
+	}
+	out, err := c.conn.post(ctx, path, data)
 	if err != nil {
 		return nil, err
 	}
