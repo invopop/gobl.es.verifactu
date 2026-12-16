@@ -21,7 +21,7 @@ type Record struct {
 
 // ParseRecord reads the chain details of an invoice registration, cancellation or event record.
 func ParseRecord(data []byte) (*Record, error) {
-	name, err := recordName(data)
+	name, _, err := recordRoot(data)
 	if err != nil {
 		return nil, errParsingRecord(err)
 	}
@@ -42,16 +42,17 @@ func ParseRecord(data []byte) (*Record, error) {
 	return r.record()
 }
 
-// recordName reads the name of the record's root element, without reading the rest of the record.
-func recordName(data []byte) (string, error) {
+// recordRoot reads the name of the record's root element and where it starts, without reading the rest of the record.
+func recordRoot(data []byte) (string, int64, error) {
 	dec := xml.NewDecoder(bytes.NewReader(data))
 	for {
+		start := dec.InputOffset()
 		tok, err := dec.Token()
 		if err != nil {
-			return "", err
+			return "", 0, err
 		}
 		if el, ok := tok.(xml.StartElement); ok {
-			return el.Name.Local, nil
+			return el.Name.Local, start, nil
 		}
 	}
 }
