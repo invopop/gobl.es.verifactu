@@ -22,7 +22,9 @@ const (
 // InvoiceResponse defines the response fields from the VeriFactu gateway.
 type InvoiceResponse struct {
 	XMLName xml.Name `xml:"RespuestaRegFactuSistemaFacturacion"`
-	Header  struct {
+	// CSV is the secure verification code of the submission, only given when it is not rejected.
+	CSV    string `xml:"CSV,omitempty"`
+	Header struct {
 		Issuer             InvoiceResponseIssuer               `xml:"ObligadoEmision"`
 		Representative     *InvoiceResponseIssuer              `xml:"Representante,omitempty"`
 		RemisionVoluntaria *InvoiceResponseVoluntarySubmission `xml:"sum1:RemisionVoluntaria,omitempty"`
@@ -30,6 +32,9 @@ type InvoiceResponse struct {
 	Wait   int                    `xml:"TiempoEsperaEnvio"`
 	Status string                 `xml:"EstadoEnvio"`
 	Lines  []*InvoiceResponseLine `xml:"RespuestaLinea"`
+
+	// XML is the SOAP envelope the agency answered with.
+	XML []byte `xml:"-"`
 }
 
 // InvoiceResponseIssuer maps the response from the invoice request

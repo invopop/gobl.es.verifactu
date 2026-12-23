@@ -190,6 +190,23 @@ func main() {
 
 `verifactu.ParseRecord(data)` reads back a stored invoice registration, cancellation or event record and recomputes its fingerprint, which differs from the one in the record when a field it covers was altered. It does not check the signature.
 
+### Answering a requirement
+
+NO VERI\*FACTU systems only send their invoice records when the AEAT asks for them in a requirement ("requerimiento"). Build the request with the reference of the requirement and add the stored records, which are sent exactly as they were generated:
+
+```go
+ir, err := vc.NewRequirementInvoiceRequest(supplier, "REFERENCE", true) // true in the last request
+if err != nil {
+	panic(err)
+}
+if err := ir.AddRecord(data); err != nil { // up to 1000 records
+	panic(err)
+}
+out, err := vc.SendInvoiceRequest(ctx, ir)
+```
+
+Event records cannot be sent.
+
 ### Command Line
 
 The GOBL VeriFactu package tool also includes a command line helper. You can install manually in your Go environment with:
@@ -296,7 +313,7 @@ The following extensions must be included in the document. Note that the GOBL ad
 
 - VeriFactu allows more than one customer per invoice, but GOBL only has one possible customer.
 - Invoices must have a note of type general that will be used as a general description of the invoice. If an invoice is missing this info, it will be rejected with an error.
-- VeriFactu supports sending more than one invoice at a time (up to 1000). However, this module only currently supports 1 invoice at a time.
+- VeriFactu supports sending more than one invoice at a time (up to 1000). However, this module only currently supports 1 invoice at a time, except when answering a requirement.
 - VeriFactu requires a valid certificate to be provided, even when using the testing environment. It is the same certificate needed to access the AEAT's portal.
 - When cancelling invoices, this module assumes the party issuing the cancellation is the same as the party that issued the original invoice. In the context of the app this would always be true, but VeriFactu does allow for a different issuer.
 
