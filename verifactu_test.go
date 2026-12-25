@@ -140,3 +140,73 @@ func TestRegisterInvoiceQRStamp(t *testing.T) {
 		})
 	}
 }
+
+func TestGenerateOptions(t *testing.T) {
+	c := loadClient(t)
+	schema, err := test.LoadSchema("main.xsd")
+	require.NoError(t, err)
+
+	t.Run("register amended", func(t *testing.T) {
+		env, inv := test.LoadInvoice("inv-base.json")
+		reg, err := c.RegisterInvoice(env, nil, verifactu.Amended())
+		require.NoError(t, err)
+
+		assert.Equal(t, "S", reg.Subsanacion)
+		assert.Empty(t, reg.RechazoPrevio)
+
+		ir, err := c.NewInvoiceRequest(inv.Supplier)
+		require.NoError(t, err)
+		ir.AddRegistration(reg)
+		data, err := ir.Envelop().Bytes()
+		require.NoError(t, err)
+		assert.Empty(t, test.ValidateXML(schema, data))
+	})
+
+	t.Run("register previously rejected", func(t *testing.T) {
+		env, inv := test.LoadInvoice("inv-base.json")
+		reg, err := c.RegisterInvoice(env, nil, verifactu.PreviouslyRejected())
+		require.NoError(t, err)
+
+		assert.Equal(t, "S", reg.Subsanacion)
+		assert.Equal(t, "X", reg.RechazoPrevio)
+
+		ir, err := c.NewInvoiceRequest(inv.Supplier)
+		require.NoError(t, err)
+		ir.AddRegistration(reg)
+		data, err := ir.Envelop().Bytes()
+		require.NoError(t, err)
+		assert.Empty(t, test.ValidateXML(schema, data))
+	})
+
+	t.Run("cancel previously rejected", func(t *testing.T) {
+		env, inv := test.LoadInvoice("inv-base.json")
+		can, err := c.CancelInvoice(env, nil, verifactu.PreviouslyRejected())
+		require.NoError(t, err)
+
+		assert.Equal(t, "S", can.RechazoPrevio)
+		assert.Empty(t, can.SinRegistroPrevio)
+
+		ir, err := c.NewInvoiceRequest(inv.Supplier)
+		require.NoError(t, err)
+		ir.AddCancellation(can)
+		data, err := ir.Envelop().Bytes()
+		require.NoError(t, err)
+		assert.Empty(t, test.ValidateXML(schema, data))
+	})
+
+	t.Run("cancel no prior record", func(t *testing.T) {
+		env, inv := test.LoadInvoice("inv-base.json")
+		can, err := c.CancelInvoice(env, nil, verifactu.PreviouslyRejected(), verifactu.NoPriorRecord())
+		require.NoError(t, err)
+
+		assert.Empty(t, can.RechazoPrevio)
+		assert.Equal(t, "S", can.SinRegistroPrevio)
+
+		ir, err := c.NewInvoiceRequest(inv.Supplier)
+		require.NoError(t, err)
+		ir.AddCancellation(can)
+		data, err := ir.Envelop().Bytes()
+		require.NoError(t, err)
+		assert.Empty(t, test.ValidateXML(schema, data))
+	})
+}

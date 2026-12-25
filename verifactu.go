@@ -157,9 +157,9 @@ func (c *Client) Sandbox() bool {
 type GenerateOption func(*generateOptions)
 
 type generateOptions struct {
-	amendment          string
-	previouslyRejected string
-	noPriorRecord      string
+	amendment          bool
+	previouslyRejected bool
+	noPriorRecord      bool
 	installNumber      string
 }
 
@@ -168,7 +168,7 @@ type generateOptions struct {
 // will allow the new document to replace the old.
 func Amended() GenerateOption {
 	return func(o *generateOptions) {
-		o.amendment = "S"
+		o.amendment = true
 	}
 }
 
@@ -177,8 +177,8 @@ func Amended() GenerateOption {
 // automatically implies the Amended option when supported by the document.
 func PreviouslyRejected() GenerateOption {
 	return func(o *generateOptions) {
-		o.amendment = "S"
-		o.previouslyRejected = "X"
+		o.amendment = true
+		o.previouslyRejected = true
 	}
 }
 
@@ -186,8 +186,8 @@ func PreviouslyRejected() GenerateOption {
 // made to issue an invoice via Verifactu, or if the document to cancel was rejected.
 func NoPriorRecord() GenerateOption {
 	return func(o *generateOptions) {
-		o.previouslyRejected = ""
-		o.noPriorRecord = "S"
+		o.previouslyRejected = false
+		o.noPriorRecord = true
 	}
 }
 
@@ -226,8 +226,12 @@ func (c *Client) RegisterInvoice(env *gobl.Envelope, prev *ChainData, opts ...Ge
 	if err != nil {
 		return nil, err
 	}
-	reg.Subsanacion = o.amendment
-	reg.RechazoPrevio = o.previouslyRejected
+	if o.amendment {
+		reg.Subsanacion = "S"
+	}
+	if o.previouslyRejected {
+		reg.RechazoPrevio = "X"
+	}
 	reg.fingerprint(prev)
 	if c.signing && c.cert != nil {
 		sig, err := SignDocument(reg, c.cert, c.signOpts...)
@@ -260,8 +264,12 @@ func (c *Client) CancelInvoice(env *gobl.Envelope, prev *ChainData, opts ...Gene
 	}
 
 	can := newInvoiceCancellation(inv, c.CurrentTime(), &software)
-	can.RechazoPrevio = o.previouslyRejected
-	can.SinRegistroPrevio = o.noPriorRecord
+	if o.previouslyRejected {
+		can.RechazoPrevio = "S"
+	}
+	if o.noPriorRecord {
+		can.SinRegistroPrevio = "S"
+	}
 	can.fingerprint(prev)
 	if c.signing && c.cert != nil {
 		sig, err := SignDocument(can, c.cert, c.signOpts...)
